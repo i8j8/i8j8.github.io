@@ -1917,7 +1917,8 @@ if(!w||!h)return requestAnimationFrame(frame)
 if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 let flight=page===2
-if(flight){tick(t,w,h);deck(w,h,t);activate();gl.bindTexture(gl.TEXTURE_2D,avatarTex)}
+if(window.LOB){window.LOB(t,w,h);activate();gl.bindTexture(gl.TEXTURE_2D,avatarTex)}
+else if(flight){tick(t,w,h);deck(w,h,t);activate();gl.bindTexture(gl.TEXTURE_2D,avatarTex)}
 else if(action&&t-began>clips[action][1]*1000/clips[action][2]*(/Run|Walk/i.test(action)?3:1)){action='';began=t;render()}
 for(const actor of flight?people:[null]){
 if(flight&&((!actor.hp&&(!blastMode()||(actor.age>=.94&&!pilot17(actor))))||!visible(actor,3)))continue
@@ -1976,7 +1977,7 @@ tag.style.top=Math.max(0,cv.clientHeight*(.5-.5*fit*(y*z*save.ht-.875))-42)+'px'
 tag.style.left=Math.max(0,Math.min(cv.clientWidth-tag.offsetWidth,cv.clientWidth*.5-tag.offsetWidth*.5+cv.clientHeight*.5*fit*z*(x*Math.cos(angle)+d*Math.sin(angle))))+'px'
 }
 }
-if(flight)overlay(w,h);if(flight&&photoPending)takePhoto()
+if(flight&&!window.LOB)overlay(w,h);if(flight&&photoPending)takePhoto()
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)}
 cv.onpointerdown=e=>{if(page===2)return;drag=e.clientX;cv.setPointerCapture(e.pointerId)}
@@ -2207,19 +2208,23 @@ render();translate(save.lang)
 ;(()=>{
 const MAX=20,ID='pickemup-orbit-lobby-th-v1',W=600,H=800
 const M=[{n:'💣 ต่อสู้',x:150,y:220,c:'#ffb02e'},{n:'🌋 วิ่งหนีลาวา',x:450,y:220,c:'#ff6b5e'},{n:'📖 เนื้อเรื่อง',x:300,y:580,c:'#8b7bff'}]
-let box,cv,g,info,rb,peer,host,conns,P={},T=[0,0,0],me,mine,raf,tick,on=false,drag,vx=0,vy=0,last
+let box,cv,g,info,rb,peer,host,conns,P={},T=[0,0,0],me,mine,tick,on=false,drag,vx=0,vy=0,last
 const zone=p=>M.findIndex(m=>Math.hypot(p.x-m.x,p.y-m.y)<95)
-const spawn=()=>({x:260+Math.random()*80,y:370+Math.random()*60,r:0,z:-1,name:save.name})
+const S=60,look=()=>({sex:save.sex,look:save.look,tints:save.tints,iris:save.iris,skin:save.skin,ht:save.ht})
+let home,css,actors={}
+const spawn=()=>({x:260+Math.random()*80,y:370+Math.random()*60,r:0,z:-1,name:save.name,a:0,mv:0,m:look()})
 function open(){
  on=true;box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:999;background:#24465a;display:flex;flex-direction:column;align-items:center;touch-action:none;color:#fff;font:16px sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'
- box.innerHTML='<div style="padding:8px">กำลังเชื่อมต่อ…</div><canvas width=600 height=800 style="flex:1;min-height:0;max-width:100%;object-fit:contain"></canvas><div style="display:flex;gap:12px;padding:10px"><button>ออก</button><button>✔ พร้อม</button></div>'
- document.body.append(box);info=box.firstChild;cv=box.children[1];g=cv.getContext('2d')
+ box.innerHTML='<div style="padding:8px">กำลังเชื่อมต่อ…</div><div style="flex:1;min-height:0;align-self:stretch;position:relative"><canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas></div><div style="display:flex;gap:12px;padding:10px"><button>ออก</button><button>✔ พร้อม</button></div>'
+ document.body.append(box);info=box.firstChild;const stage=box.children[1],floor=stage.firstChild;g=floor.getContext('2d')
+ home=document.createComment('');css=cv.style.cssText;cv.before(home);stage.append(cv);cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none'
+ page=2;mode=0;challenge=false;done=false;actors={};ship={cx:0,cz:0,cy:0,view:13,pitch:.88,rise:.47};window.LOB=frame
  const b=box.querySelectorAll('button');b[0].onclick=close;rb=b[1];rb.onclick=()=>{mine.r^=1}
- cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)}
- cv.onpointermove=e=>{if(!drag)return;let x=e.clientX-drag[0],y=e.clientY-drag[1],d=Math.max(45,Math.hypot(x,y));vx=x/d;vy=y/d}
- cv.onpointerup=cv.onpointercancel=()=>{drag=null;vx=vy=0}
+ stage.onpointerdown=e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)}
+ stage.onpointermove=e=>{if(!drag)return;let x=e.clientX-drag[0],y=e.clientY-drag[1],d=Math.max(45,Math.hypot(x,y));vx=x/d;vy=y/d}
+ stage.onpointerup=stage.onpointercancel=()=>{drag=null;vx=vy=0}
  mine=spawn();P={};T=[0,0,0];connect()
- tick=setInterval(net,80);last=performance.now();raf=requestAnimationFrame(frame)
+ tick=setInterval(net,80);last=performance.now()
 }
 function drop(){const p=peer;peer=null;p&&p.destroy();host=null;conns=new Map()}
 function retry(ms){drop();if(on)setTimeout(()=>on&&!peer&&connect(),ms+Math.random()*800)}
@@ -2229,7 +2234,7 @@ function connect(){
  p.on('open',()=>{host=true;me='host';P={}})
  p.on('connection',c=>{
   c.on('open',()=>{if(conns.size>=MAX-1){c.send({full:1});setTimeout(()=>c.close(),500);return}conns.set(c.peer,c)})
-  c.on('data',d=>{if(conns.has(c.peer)&&d&&isFinite(d.x)&&isFinite(d.y))P[c.peer]={x:+d.x,y:+d.y,r:d.r?1:0,name:String(d.name).slice(0,18),z:P[c.peer]?P[c.peer].z:-1,seen:Date.now()}})
+  c.on('data',d=>{if(conns.has(c.peer)&&d&&isFinite(d.x)&&isFinite(d.y))P[c.peer]={x:+d.x,y:+d.y,r:d.r?1:0,name:String(d.name).slice(0,18),a:+d.a||0,mv:d.mv?1:0,m:d.m&&Array.isArray(d.m.look)&&Array.isArray(d.m.tints)?d.m:look(),z:P[c.peer]?P[c.peer].z:-1,seen:Date.now()}})
   c.on('close',()=>{conns.delete(c.peer);delete P[c.peer]})
  })
  p.on('error',e=>{if(peer!==p)return;e.type==='unavailable-id'?join():retry(2000)})
@@ -2263,21 +2268,29 @@ function net(){
  }else if(host&&host.open)host.send(mine)
 }
 let cvT=[0,0,0]
-function frame(t){
- if(!on)return
- const dt=Math.min(.05,(t-last)/1000);last=t
+function frame(t,w,h){
+ const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t
  mine.x=Math.max(20,Math.min(W-20,mine.x+vx*220*dt));mine.y=Math.max(20,Math.min(H-20,mine.y+vy*220*dt))
+ mine.mv=Math.hypot(vx,vy)>.1?1:0;if(mine.mv)mine.a=Math.atan2(vx,vy)
  if(zone(mine)<0)mine.r=0
  rb.textContent=mine.r?'⏳ รอเพื่อน (กดยกเลิก)':'✔ พร้อม';rb.disabled=zone(mine)<0
- const list=Object.entries(P).filter(([k])=>k!==me).map(e=>e[1]).concat(mine),left=host===true?cvT:T
- if(peer&&window.Peer&&(host===true||host?.seen))info.textContent='ออนไลน์ '+list.length+'/'+MAX+' · ลากนิ้วเพื่อเดิน'
- g.fillStyle='#98c769';g.fillRect(0,0,W,H);g.textAlign='center'
- M.forEach((m,i)=>{g.fillStyle=m.c;g.beginPath();g.arc(m.x,m.y,95,0,7);g.fill();g.fillStyle='#222';g.font='bold 24px sans-serif';g.fillText(m.n,m.x,m.y-20);if(left[i]){g.font='bold 48px sans-serif';g.fillText(left[i],m.x,m.y+45)}})
- g.font='18px sans-serif'
- for(const p of list){g.font='34px sans-serif';g.fillText('🐹',p.x,p.y+12);g.font='18px sans-serif';g.fillStyle='#000';g.fillText((p.r?'✔ ':'')+p.name,p.x,p.y-26)}
- raf=requestAnimationFrame(frame)
+ const list=Object.entries(P).filter(([k])=>k!==me).concat([['me',mine]]),left=host===true?cvT:T
+ if(host===true||host?.seen)info.textContent='ออนไลน์ '+list.length+'/'+MAX+' · ลากนิ้วเพื่อเดิน'
+ const next={};people=list.map(([k,p],n)=>{
+  const x=(p.x-W/2)/S,z=(p.y-H/2)/S,o=actors[k]||{x,z,walk:0},f=k==='me'?1:Math.min(1,dt*12)
+  const q=next[k]={x:o.x+(x-o.x)*f,z:o.z+(z-o.z)*f,walk:o.walk+(p.mv?dt*1.6:0),yaw:p.a,speed:p.mv?2:0,hp:1,age:0,mount:0,id:n,model:p.m,name:(p.r?'✔ ':'')+p.name}
+  return q});actors=next
+ const self=next.me;ship.cx=self.x;ship.cz=self.z
+ const c=g.canvas;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const u=h/ship.view,X=x=>w/2+(x-ship.cx)*u,Y=z=>h/2+(z-ship.cz)*ship.pitch*u
+ g.fillStyle='#24465a';g.fillRect(0,0,w,h)
+ g.fillStyle='#98c769';g.fillRect(X(-W/2/S),Y(-H/2/S),W/S*u,H/S*ship.pitch*u)
+ g.textAlign='center'
+ M.forEach((m,i)=>{const x=X((m.x-W/2)/S),y=Y((m.y-H/2)/S);g.fillStyle=m.c;g.beginPath();g.ellipse(x,y,95/S*u,95/S*u*ship.pitch,0,0,7);g.fill();g.fillStyle='#222';g.font='bold '+u*.45+'px sans-serif';g.fillText(m.n+(left[i]?' '+left[i]:''),x,y+u*1.1)})
+ g.fillStyle='#000';g.font='bold '+u*.32+'px sans-serif'
+ for(const p of people)g.fillText(p.name,X(p.x),Y(p.z)+u*.45)
 }
-function close(){on=false;clearInterval(tick);cancelAnimationFrame(raf);drop();box.remove();vx=vy=0;drag=null}
+function close(){on=false;clearInterval(tick);drop();window.LOB=null;home.replaceWith(cv);cv.style.cssText=css;box.remove();vx=vy=0;drag=null;go(0)}
 function enter(i){if(!on)return;close()
  if(i===2){challenge=false;go(9)}else{story=0;challenge=i===1;go(7)}}
 window.openLobby=open
