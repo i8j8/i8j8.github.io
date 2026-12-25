@@ -2206,7 +2206,7 @@ let line=row();btn('← '+tr(N-1),()=>go(returnPage),line,'soft');btn('⌂ '+tr(
 }
 render();translate(save.lang)
 ;(()=>{
-const MAX=20,ID='pickemup-orbit-lobby-th-v1',W=600,H=800
+const MAX=20,ID='pickemup-orbit-lobby-th-v2',W=600,H=800
 const M=[{n:'💣 ต่อสู้',x:150,y:220,c:'#ffb02e'},{n:'🌋 วิ่งหนีลาวา',x:450,y:220,c:'#ff6b5e'},{n:'📖 เนื้อเรื่อง',x:300,y:580,c:'#8b7bff'}]
 let box,cv,g,info,rb,peer,host,conns,P={},T=[0,0,0],me,mine,tick,on=false,drag,vx=0,vy=0,last
 const zone=p=>M.findIndex(m=>Math.hypot(p.x-m.x,p.y-m.y)<95)
@@ -2228,25 +2228,27 @@ function open(){
 }
 function drop(){const p=peer;peer=null;p&&p.destroy();host=null;conns=new Map()}
 function retry(ms){drop();if(on)setTimeout(()=>on&&!peer&&connect(),ms+Math.random()*800)}
+function say(t){if(info)info.textContent=t}
 function connect(){
  if(!window.Peer){info.textContent='โหลดระบบออนไลน์ไม่ได้ ตรวจสอบอินเทอร์เน็ต';return}
  drop();const p=peer=new Peer(ID)
- p.on('open',()=>{host=true;me='host';P={}})
+ say('ขั้น 1: ติดต่อเซิร์ฟเวอร์จับคู่…');const w=setTimeout(()=>{if(peer===p&&!p.open){say('ติดต่อเซิร์ฟเวอร์จับคู่ไม่ได้ (หมดเวลา) กำลังลองใหม่');retry(3000)}},10000)
+ p.on('open',()=>{clearTimeout(w);host=true;me='host';P={}})
  p.on('connection',c=>{
   c.on('open',()=>{if(conns.size>=MAX-1){c.send({full:1});setTimeout(()=>c.close(),500);return}conns.set(c.peer,c)})
   c.on('data',d=>{if(conns.has(c.peer)&&d&&isFinite(d.x)&&isFinite(d.y))P[c.peer]={x:+d.x,y:+d.y,r:d.r?1:0,name:String(d.name).slice(0,18),a:+d.a||0,mv:d.mv?1:0,m:d.m&&Array.isArray(d.m.look)&&Array.isArray(d.m.tints)?d.m:look(),z:P[c.peer]?P[c.peer].z:-1,seen:Date.now()}})
   c.on('close',()=>{conns.delete(c.peer);delete P[c.peer]})
  })
- p.on('error',e=>{if(peer!==p)return;e.type==='unavailable-id'?join():retry(2000)})
+ p.on('error',e=>{if(peer!==p)return;clearTimeout(w);if(e.type==='unavailable-id')join();else{say('เชื่อมต่อผิดพลาด: '+e.type);retry(3000)}})
 }
 function join(){
  drop();const p=peer=new Peer()
- p.on('open',id=>{me=id;const c=p.connect(ID);host=c
+ say('ขั้น 2: มีห้องอยู่แล้ว กำลังเข้าห้อง…');p.on('open',id=>{me=id;const c=p.connect(ID);host=c
   c.on('data',d=>{if(d.full){info.textContent='ล็อบบี้เต็ม (20 คน)';on=false;drop();return}P=d.P;T=d.T;c.seen=Date.now();if(d.go!=null)enter(d.go)})
   c.on('close',()=>{if(peer===p)retry(500)})
-  setTimeout(()=>{if(peer===p&&!c.seen)retry(500)},8000)
+  setTimeout(()=>{if(peer===p&&!c.seen){say('โฮสต์ไม่ตอบ: เปิดเครื่องโฮสต์ค้างหน้าล็อบบี้ไว้ หรือลองเน็ตอื่น');retry(3000)}},8000)
  })
- p.on('error',()=>{if(peer===p)retry(1500)})
+ p.on('error',e=>{if(peer===p){say('เข้าห้องไม่ได้: '+e.type);retry(3000)}})
 }
 function net(){
  if(host===true){
