@@ -2208,7 +2208,7 @@ render();translate(save.lang)
 ;(()=>{
 const MAX=20,ID='pickemup-orbit-lobby-th-v2',W=600,H=800
 const M=[{n:'💣 ต่อสู้',x:150,y:220,c:'#ffb02e'},{n:'🌋 วิ่งหนีลาวา',x:450,y:220,c:'#ff6b5e'},{n:'📖 เนื้อเรื่อง',x:300,y:580,c:'#8b7bff'}]
-let box,cv,g,info,rb,peer,host,conns,P={},T=[0,0,0],me,mine,tick,on=false,drag,vx=0,vy=0,last
+let box,g,info,rb,peer,host,conns,P={},T=[0,0,0],me,mine,tick,on=false,drag,vx=0,vy=0,last
 const zone=p=>M.findIndex(m=>Math.hypot(p.x-m.x,p.y-m.y)<95)
 const S=60,look=()=>({sex:save.sex,look:save.look,tints:save.tints,iris:save.iris,skin:save.skin,ht:save.ht})
 let home,css,actors={}
