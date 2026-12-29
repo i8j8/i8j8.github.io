@@ -1,4 +1,4 @@
-<!doctype html><html lang=en data-bundle><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pick 'EM Up! · Orbit Blast 1.8.1</title>
+<!doctype html><html lang=en data-bundle><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pick 'EM Up! · Orbit Blast 1.8.2</title>
 <style>
 
 *{box-sizing:border-box;touch-action:manipulation}
@@ -345,6 +345,19 @@ header{min-height:48px}
  .flight #fs,.flight.ceremony #fs{left:61px;transform:none;font-size:14px;padding:5px 8px;max-width:calc(50vw - 220px);overflow:hidden;text-overflow:ellipsis}
  .flight #fs:active{transform:translateY(3px)}
 }
+.options #panel.preferences{display:flex;flex-direction:column;overflow:hidden;gap:9px;padding:12px;width:min(96%,425px)}
+.preferences .row{flex:none;gap:5px}
+.options #panel.preferences button,.preferences select{font-size:15px;min-height:39px;padding:5px 4px;border-radius:12px}
+.preferences .prefbody{min-height:0;overflow:auto;display:grid;gap:8px;padding:5px 2px;grid-auto-rows:max-content;font-size:15px}
+.options #panel.setup button.tip18{min-height:34px;padding:3px;font-size:14px;background:#c9defe}
+@media(orientation:landscape) and (max-height:660px){.options #panel.setup button.tip18{font-size:12px}}
+@media(orientation:portrait){
+ #panel.menu .mode{padding:3px 10px}
+ #panel.menu .mode i{width:clamp(30px,4.6dvh,44px)}
+ #panel.menu .mode strong{font-size:18px}
+ .choices{gap:9px}
+}
+.options #panel.preferences{align-items:stretch}.preferences .row button{white-space:nowrap}@media(max-height:430px){.options #panel.preferences{width:min(98%,620px);padding:7px;gap:6px}.preferences .prefbody{grid-template-columns:1fr 1fr}.preferences .prefbody label,.preferences .prefbody select{grid-column:1/-1}.options #panel.preferences button{min-height:34px}}
 
 </style>
 <div class="galaxy" aria-hidden="true"><div class="planet"></div><div class="moon"></div></div>
@@ -370,14 +383,14 @@ let arena=0
 const titles=['Orbit Blast','Color Clash','Core Siege','Crown Rush','Star Scramble']
 const teams=()=>arena===1||arena===2||arena===4
 const palette18=['#47f2ff','#ff708e']
-const scoreGoal=20, starTotal=15, respawnDelay=2.6
+const scoreGoal=20, starTotal=45, respawnDelay=2.6
 function brief18(){
  return [
   localize('Last survivor wins. Knock someone out from your skiff to return.','อยู่รอดเป็นคนสุดท้าย ถ้าตกรอบให้กดระเบิดค้างเพื่อเล็งจากยาน ปล่อยเพื่อขว้าง ถ้ากำจัดคู่แข่งได้จะกลับลงสนาม','生存到最后。出局后按住瞄准，松开投弹，击倒对手即可复活。'),
   localize('You’re cyan. Blast tiles to paint them or steal them back. Most tiles after 90s wins.','คุณอยู่ทีมฟ้า ใช้ระเบิดเปลี่ยนสีพื้นและแย่งช่องของอีกทีม ครบ 90 วินาที ทีมที่ยึดได้มากกว่าชนะ','你在蓝队。用爆炸占领或夺回地块，90 秒内地块多的队伍获胜。'),
   localize('Blast open the barricades. Hit A–E with a blast to claim or steal a point. Own all 5 to win instantly, or lead at 90s. You’re cyan.','คุณอยู่ทีมฟ้า ระเบิดลังเปิดทางแล้วให้ไฟโดนจุด A–E เพื่อยึดหรือแย่งคืน ครองครบ 5 จุดชนะทันที หรือครองมากกว่าเมื่อครบ 90 วินาที','你在蓝队。炸开路障，用爆炸占领或夺回 A–E。占满 5 点立即胜利，否则 90 秒时据点多者获胜。'),
   localize('Grab the crown and hold it for 20s total. A KO drops it. At 90s the longest hold wins.','วิ่งเก็บมงกุฎแล้วครองให้ครบ 20 วินาทีสะสม โดนกำจัดจะทำมงกุฎตก ครบ 90 วินาที คนที่ครองนานสุดชนะ','拾取王冠，累计持有 20 秒获胜。出局会掉落王冠。90 秒时持有最久者胜。'),
-  localize('You’re cyan. Run over stars to collect them. A KO spills half your stars, rounded up. Hold all 15 to win or lead at 90s.','คุณอยู่ทีมฟ้า วิ่งเก็บดาวให้ทีม เมื่อถูกกำจัดจะทำดาวที่ถือตกครึ่งหนึ่ง ปัดขึ้น ทีมที่ถือครบ 15 ดวงชนะทันที หรือถือมากกว่าเมื่อครบ 90 วินาที','你在蓝队。走过星星即可收集。出局掉落个人星星的一半，向上取整。集齐 15 颗或 90 秒时领先即可获胜。')
+  localize('You’re cyan. Blast crates to uncover stars. A KO spills half your stars, rounded up. Hold all 45 to win or lead at 90s.','คุณอยู่ทีมฟ้า ระเบิดลังแล้ววิ่งเก็บดาวที่ซ่อนอยู่ เมื่อถูกกำจัดจะทำดาวที่ถือตกครึ่งหนึ่ง ปัดขึ้น ทีมที่ถือครบ 45 ดวงชนะทันที หรือถือมากกว่าเมื่อครบ 90 วินาที','你在蓝队。炸开箱子收集星星。出局掉落个人星星的一半，向上取整。集齐 45 颗或 90 秒时领先即可获胜。')
  ][arena]
 }
 function starts18(){
@@ -394,27 +407,13 @@ function starts18(){
 }
 function initArena(){
  if(!arena)return
- // Mirror cover across both axes. Core Siege has two extra defensive belts.
  const mid=X/2,center=8*GW+mid
  for(let y=0;y<=Z;y++)for(let x=0;x<=X;x++){
-  const i=y*GW+x
-  if(x%2&&y%2)continue
-  const src=Math.min(y,Z-y)*GW+Math.min(x,X-x)
-  if(src===i)B.cells[i]=Math.random()<(arena===2?.56:arena===1?.36:.41)?2:0
-  else B.cells[i]=B.cells[src]
-  if(arena===2){
-   // Mirror the two bases. Both solid belts must be breached, even at the outer edges.
-   const row=Math.min(y,Z-y),col=Math.min(x,X-x)
-   if(row<=1)B.cells[i]=0
-   else if(row===2)B.cells[i]=2
-   else if(row===3)B.cells[i]=col%4===2?2:0
-   else if(row===6)B.cells[i]=(col===2||col===mid-2)?0:2
-   else if(row===7)B.cells[i]=col===mid?2:0
-   continue
-  }
-  if((y===8&&Math.abs(x-mid)<=4)||x===mid&&y>=6&&y<=10)B.cells[i]=0
-  if(arena===3&&(x===mid||y===8))B.cells[i]=0
+  const i=y*GW+x,src=Math.min(y,Z-y)*GW+Math.min(x,X-x)
+  B.cells[i]=x%2&&y%2?1:src===i?(Math.random()<.95?2:0):B.cells[src]
+  if(arena===2&&Math.min(y,Z-y)===2)B.cells[i]=2
  }
+ if(arena===3)B.cells[center]=0
  B.points=[0,0];B.paint=new Uint8Array(total);B.dirty=true
  B.crown=center;B.holder=null;B.pickAt=0
  B.fields=new Map()
@@ -430,25 +429,25 @@ function initArena(){
    if(i===center)B.cells[i-2]=B.cells[i+2]=2
   }
  }
- if(arena===4){
-  B.stars=new Map()
-  for(const y of [2,5,8,11,14]){
-   const cols=y===8?[2,X/4,mid,X-X/4,X-2]:y===5||y===11?[X/4,X-X/4]:[2,mid,X-2]
-   for(const x of cols){
-    const i=y*GW+x
-    B.cells[i]=0;B.stars.set(i,0)
-    if(y===2||y===14)B.cells[i+(y===2?-GW:GW)]=0
-   }
-  }
- }
  for(const p of people){
   p.team=p.id%2;p.home=p.i;p.score=0;p.slots=2;p.ko=0;p.stars=0;p.goal=-1
-  for(const j of [p.i,...neighbours[p.i]]){
+  const dir=p.i%GW<mid?1:-1,up=p.i<8*GW?GW:-GW
+  for(const j of [p.i,...neighbours[p.i],p.i+2*dir,p.i+2*dir+up]){
    B.cells[j]=0
    if(arena===1)paintCell(j,p.team)
   }
  }
+ if(arena===4){
+  B.stars=new Map()
+  const crates=B.cells.map((v,i)=>v===2?i:-1).filter(i=>i>=0)
+  for(let n=crates.length-1;n>0;n--){
+   const j=Math.floor(Math.random()*(n+1))
+   ;[crates[n],crates[j]]=[crates[j],crates[n]]
+  }
+  B.hiddenStars=new Set(crates.slice(0,starTotal))
+ }
 }
+function friendlyFire(mode=arena){return save['friendly'+mode]??(mode===4)}
 function paintCell(i,team){
  const prev=B.paint[i]
  if(prev===team+1)return
@@ -575,6 +574,16 @@ function aim18(p,others){
   return taskRoute(p,candidates)
  }
  if(arena===4){
+  if(!B.stars.size&&B.hiddenStars.size){
+   if(B.cells[p.goal]!==2){
+    let cost=Infinity
+    for(let j=0;j<total;j++)if(B.cells[j]===2){
+     const value=dist(grid(j),p)+Math.random()*3
+     if(value<cost){cost=value;p.goal=j}
+    }
+   }
+   return field18(p.goal)
+  }
   const carriers=others.filter(q=>q.stars).sort((a,b)=>b.stars-a.stars)
   if(carriers.length&&(!B.stars.size||p.id<2&&B.stars.size<5)){
    p.goal=carriers[0].i
@@ -722,6 +731,10 @@ function arenaHud(c,W,H,k,box,label,xy){
   label(localize('YOU','คุณ','你'),center-half*.62,bar+10,10,'#b4ffff')
   label('AI '+best.id,center+half*.62,bar+10,10,'#ffdf6e')
  }
+ if(arena===4){
+  box(center,bar+34,148,21,'#0c1938ef',8)
+  label(localize('Hidden ','ในลัง ','箱内 ')+B.hiddenStars.size+'   ·   '+localize('Field ','บนพื้น ','地面 ')+B.stars.size,center,bar+35,11,'#ffe488')
+ }
  if(arena===2){
   const width=Math.min(29,(2*half-10)/5)
   box(center,bar+35,width*5+8,25,'#0c1938ef',10)
@@ -754,7 +767,7 @@ function home18(add,btn){
  localize('Team territory battle','ระเบิดยึดพื้นที่','团队占地'),
  localize('Capture 5 outposts','ชิง 5 จุดยุทธศาสตร์','争夺 5 个据点'),
  localize('Hold the crown for 20s','ครองมงกุฎให้ครบ 20 วิ','持有王冠 20 秒'),
- localize('Collect and steal 15 stars','เก็บดาวและแย่งคืน','争夺 15 颗星星')]
+ localize('Find 45 hidden stars','ตามหาดาว 45 ดวงในลัง','寻找 45 颗星星')]
  const logo=add('h1','')
  logo.innerHTML="PICK <span>’EM UP!</span>"
  const deck=add('div','',panel,'choices')
@@ -810,7 +823,7 @@ function forecastTiles(){
   let idx=0
   for(let j=1;j<events.length;j++)if(events[j].t<events[idx].t)idx=j
   const e=events.splice(idx,1)[0],b=e.b
-  const ally=teams()&&b.owner!==people[0]&&b.owner.team===people[0].team
+  const ally=teams()&&!friendlyFire()&&b.owner!==people[0]&&b.owner.team===people[0].team
   const level=ally?1:e.t<=.75?3:2
   e.fired=true
   for(const i of crossCells(e.i,b.power,b.pierce,board)){
@@ -1386,8 +1399,9 @@ function startBlast(){
  release();clock=kills=0;done=won=wide=false;endbar.hidden=true
  ship={cx:0,cz:0,cy:0,last:0,view:42,pitch:.88,rise:.47}
  B={cells:[],bombs:new Map(),transit:new Map(),fire:new Map(),drops:new Map(),fx:[],swaps:[],bag:[],fly:[],particles:[],rail:38,cd:0,radius:0,lock:82,finish:null,time:0,pad:false,wait:2.09}
- for(let i=0;i<total;i++)B.cells[i]=(i%GW)%2&&Math.floor(i/GW)%2?1:Math.random()<.54?2:0
+ for(let i=0;i<total;i++)B.cells[i]=(i%GW)%2&&Math.floor(i/GW)%2?1:Math.random()<.95?2:0
  const starts=starts18();B.starts=starts
+ if(!arena)for(const i of starts){const side=i%GW<X/2?2:-2,step=i<8*GW?GW:-GW;B.cells[i+side+step]=0}
  people=starts.map((i,id)=>{
   B.cells[i]=0
   for(const j of neighbours[i]){B.cells[j]=0;let k=j+j-i;if(near17(j,j-i))B.cells[k]=0}
@@ -1439,7 +1453,8 @@ function detonate(b){
   B.fire.set(i,flame)
   if(B.cells[i]===2){
    B.cells[i]=0;B.fields?.clear();sparks17(i,6)
-   if(Math.random()<.52){
+   if(arena===4&&B.hiddenStars.delete(i))B.stars.set(i,clock+.45)
+   else if(Math.random()<.52){
     if(!B.bag.length)B.bag=item17.map((_,j)=>j).sort(()=>Math.random()-.5)
     B.drops.set(i,B.bag.pop())
    }
@@ -1894,7 +1909,7 @@ function stepBlast(dt){
   if(B.cells[n]===3)out17(p)
   else if(B.fire.has(n)){
    const hazard=B.fire.get(n)
-   const hit=!teams()?hazard:[hazard,...(hazard.overlap||[])].find(f=>f.t>0&&(f.owner===p||f.owner.team!==p.team))
+   const hit=!teams()?hazard:[hazard,...(hazard.overlap||[])].find(f=>f.t>0&&(friendlyFire()||f.owner===p||f.owner.team!==p.team))
    if(clock>=p.immune&&hit){
     if(p.mount){p.mount=0;sparks17(p.i,14);p.immune=clock+1.3}
     else out17(p,hit)
@@ -2165,7 +2180,7 @@ function blastHUD(w,h){
  if(p.hp&&!done){
   const tx=W/2,ty=document.fullscreenElement||arena&&W>=680?35:91
   const active=[...(p.boost?[2]:[]),...p.skills,...(p.mount?[8]:[]),...(p.phase>clock?[9]:[]),...(p.hex>clock?[10]:[])]
-  active.forEach((id,j)=>token(c,id,tx+22*(j-(active.length-1)/2),ty+(arena===2?72:44),20))
+  active.forEach((id,j)=>token(c,id,tx+22*(j-(active.length-1)/2),ty+(arena===2||arena===4?72:44),20))
   if(B.noteEnd>clock){box(W/2,H*.69,224,31,'#0b2135ef');label(B.note,W/2,H*.69,15,'#ffdf70')}
  }
  if(B.rematch||B.wait>0){
@@ -2562,6 +2577,7 @@ document.onfullscreenchange=()=>fs.hidden=!!document.fullscreenElement
 function pick(i){cat=i;angle=i==8?3.1:-.13;render()}
 function sub(i){return [33,16,34,18,35,36,21,22,23,37,38][i]}
 function set(x){save.look[cat]=x;persist();render()}
+let settingsTab=0
 function render(){
 document.documentElement.lang=save.lang
 document.body.className=page===1?'dressing':page===2?'flight':(page===5||page===8)?'options':page===6?'first':'lobby'
@@ -2617,7 +2633,8 @@ if(teams())opt(localize('Team size','ขนาดทีม','队伍人数'),'squ
 else opt(localize('AI rivals','จำนวน AI','AI 对手'),arena===3?'rivals':'bots',nums,nums)
 
 opt(localize('Difficulty','ความยาก','难度'),'tuning',[0,1,2],[localize('Easy','ง่าย','简单'),localize('Normal','ปกติ','普通'),localize('Hard','ยาก','困难')])
-add('div',arena?localize('Auto-respawn in 2.6s','เกิดใหม่อัตโนมัติใน 2.6 วินาที','2.6 秒后自动复活'):localize('Survival • Shrinking arena','เอาตัวรอดในสนามที่เล็กลงเรื่อย ๆ','生存战 · 逐步缩圈'),panel,'tip18')
+if(teams())btn(localize('Friendly fire','ระเบิดเพื่อนทำดาเมจ','友军伤害')+' · '+tr(friendlyFire()?13:12),()=>{save['friendly'+arena]=!friendlyFire();persist();render()},panel,'tip18 soft')
+else add('div',arena?localize('Auto-respawn in 2.6s','เกิดใหม่อัตโนมัติใน 2.6 วินาที','2.6 秒后自动复活'):localize('Survival • Shrinking arena','เอาตัวรอดในสนามที่เล็กลงเรื่อย ๆ','生存战 · 逐步缩圈'),panel,'tip18')
 const line=row()
 btn('← '+tr(14),()=>go(0),line,'soft')
 btn('▶ '+localize('Start','เริ่มเกม','开始'),()=>go(7),line,'gold')
@@ -2655,7 +2672,15 @@ palette(colors,save.tints[cat],i=>save.tints[cat]=i)
 }
 r=row();btn('⚄ '+tr(26),()=>{for(let i=1;i<9;i++){let a=available(i);save.look[i]=a[Math.floor(Math.random()*a.length)]}save.tints.fill(0);persist();render()},r,'gold');btn('✓ '+tr(7),finish,r,'green')
 }else if(page===5){
-add('h2',tr(4));lang()
+panel.classList.add('preferences')
+const nav=row()
+btn('← '+tr(words.length-1),()=>go(returnPage),nav,'soft')
+btn('⌂ '+tr(14),()=>go(0),nav,'green')
+const tabs=row()
+;[localize('Game','เกม','游戏'),localize('Controls','จอย','操控'),localize('Audio','เสียง','音量'),tr(10)].forEach((t,i)=>btn(t,()=>{settingsTab=i;render()},tabs,i===settingsTab?'gold':'soft'))
+const content=add('div','',panel,'prefbody')
+if(settingsTab===3)lang()
+if(settingsTab===2){
 
 for(const [key,name] of [['bgLevel',localize('Music','เพลงพื้นหลัง','背景音乐')],['fxLevel',localize('Sound effects','เสียงเอฟเฟกต์','音效')]]){
  const l=add('label',''),s=add('input','')
@@ -2664,7 +2689,13 @@ for(const [key,name] of [['bgLevel',localize('Music','เพลงพื้น�
  update();s.oninput=()=>{unlock17();gain17(key,s.value);update();persist()}
  s.onchange=()=>{if(key==='fxLevel')playFx17('boom',.62)}
 }
+}
+if(settingsTab===0){
+add('label',localize('Damage from teammates','รับความเสียหายจากระเบิดเพื่อน','友军伤害'))
+for(const i of [1,2,4])btn(titles[i]+'  ·  '+tr(friendlyFire(i)?13:12),()=>{save['friendly'+i]=!friendlyFire(i);persist();render()},panel,friendlyFire(i)?'green':'soft')
 btn(localize('Blast preview','เส้นเตือนระเบิด','爆炸范围预警')+' · '+tr(save.warnings===false?12:13),()=>{save.warnings=save.warnings===false;persist();render()},panel,'soft')
+}
+if(settingsTab===1){
 btn(localize('Vibration','จอยสั่น','振动')+' · '+tr(save.vibration?13:12),()=>{save.vibration=!save.vibration;persist();render();if(save.vibration)shake()},panel,'soft')
 let N=words.length
 btn(tr(N-3)+' · '+tr(save.stickVisible?13:12),()=>{save.stickVisible=!save.stickVisible;persist();render()},panel,'soft')
@@ -2676,7 +2707,8 @@ let alpha=add('label',''),opacity=add('input','')
 opacity.type='range';opacity.min=10;opacity.max=100;opacity.step=5;opacity.value=save.alpha
 function displayOpacity(){alpha.textContent=localize('Joystick opacity','ความทึบจอยสติ๊ก','摇杆不透明度')+' · '+save.alpha+'%'}
 displayOpacity();opacity.oninput=()=>{save.alpha=+opacity.value;displayOpacity();persist()}
-let line=row();btn('← '+tr(N-1),()=>go(returnPage),line,'soft');btn('⌂ '+tr(14),()=>go(0),line,'green')
+ }
+while(content.nextSibling)content.append(content.nextSibling)
 }else{add('h2',tr(page-1));add('span',tr(9))}
 }
 render();translate(save.lang)
