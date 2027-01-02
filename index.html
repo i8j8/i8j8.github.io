@@ -473,7 +473,12 @@ const DICT={
 "ไปเริ่มที่ยาน 1":["Let's start at Ship 1","去 1 号飞船开始"],
 "เริ่มที่ยาน 1 ตรงนี้":["Start here: Ship 1","从这里开始：1 号飞船"],
 "ออนไลน์":["Online","在线"],
-"เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย และหลีกทางเมื่อมีเพื่อนเข้ามา":["Playing alone? Sometimes the game's own crew drops by to help, and makes room when friends arrive","一个人玩也不用担心，有时游戏自带的船员会来帮忙，朋友来了会让位"]
+"เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย และหลีกทางเมื่อมีเพื่อนเข้ามา":["Playing alone? Sometimes the game's own crew drops by to help, and makes room when friends arrive","一个人玩也不用担心，有时游戏自带的船员会来帮忙，朋友来了会让位"],
+"ไปเที่ยวบ้านคนอื่น":["Visit other people's homes","参观别人的家"],
+"ดูบ้านเพิ่ม":["Show more homes","查看更多"],
+"ยังไม่มีใครมีบ้านเลย ซื้อก่อนเป็นคนแรกได้":["Nobody owns a home yet. You could be the first","还没有人有家，来当第一个吧"],
+"กำลังโหลดบ้าน…":["Loading homes…","正在加载…"],
+"โหลดบ้านไม่ได้: {e}":["Could not load homes: {e}","无法加载：{e}"]
 }
 
 // ───────── Packed data: every large block in the page is LZMA; lz.wasm (lz/lz.c) opens it, in a worker when the browser allows one ─────────
@@ -994,6 +999,15 @@ const Cloud={user:null,ready:null,state:'loading',onUser:null,
  logout(){return this.A.signOut(this.auth)},
  async loadMe(){const {doc,getDoc}=this.F,p=await withTimeout(getDoc(doc(this.db,'players',this.user.uid)));return p.exists()?p.data():null},
  savePlayer(s){const {doc,setDoc}=this.F;return setDoc(doc(this.db,'players',this.user.uid),{name:s.name,avatar:JSON.stringify(s.avatar),friends:packExtra(),updated:Date.now()})},
+ // Everybody's rooms, open to all visitors (login not needed to look). The document is shared with the town game: its part is kept as it is, ours sits under "ship"
+ async saveRoom(s){const {doc,getDoc,setDoc}=this.F,r=doc(this.db,'rooms',this.user.uid),p=await withTimeout(getDoc(r)),o=p.exists()?p.data():null;let d={};if(o)try{d=JSON.parse(o.data)}catch{}
+  if(!d||typeof d!=='object'||Array.isArray(d))return false;if(o&&!o.open)return false
+  d.ship={n:s.home.n,d:s.home.d};const data=JSON.stringify(d);if(data.length>5900)return false
+  await setDoc(r,{name:s.name,code:typeof o?.code==='string'&&o.code.length===5?o.code:Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join(''),open:true,data,updated:Date.now()});return true},
+ async listRooms(after){if(this.state!=='ready'&&!await withTimeout(this.init()))throw {code:'offline'}
+  const {collection,query,where,orderBy,documentId,startAfter,limit,getDocs}=this.F,N=60,c=[where('open','==',true),orderBy(documentId()),...(after?[startAfter(after)]:[]),limit(N)],g=await withTimeout(getDocs(query(collection(this.db,'rooms'),...c)))
+  const L=[];for(const q of g.docs){try{const v=q.data(),home=homeClean(JSON.parse(v.data).ship);if(home&&q.id!==this.user?.uid)L.push({id:q.id,name:cleanName(v.name)||tr('ผู้เล่น'),home,at:+v.updated||0})}catch{}}
+  return {L,next:g.docs.length===N?g.docs[N-1].id:null}},
  explain(e){const c=e?.code||'';return tr(({'auth/unauthorized-domain':'Firebase ยังไม่อนุญาตโดเมนนี้ ให้เพิ่ม "{h}" ใน Authentication → Settings → Authorized domains','auth/operation-not-allowed':'ยังไม่ได้เปิดล็อกอิน Google ใน Firebase → Authentication → Sign-in method','auth/configuration-not-found':'ยังไม่ได้เปิดใช้ Authentication ใน Firebase','auth/popup-blocked':'เบราว์เซอร์บล็อกหน้าต่างล็อกอิน อนุญาต popup แล้วกดอีกครั้ง','auth/popup-closed-by-user':'ปิดหน้าต่างล็อกอินก่อนเสร็จ ลองกดอีกครั้งได้เลย','auth/cancelled-popup-request':'กำลังเปิดหน้าต่างล็อกอินอยู่','auth/network-request-failed':'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่','permission-denied':'Firestore ยังไม่ให้สิทธิ์ ตรวจว่าวางกฎ firestore.rules และกด Publish แล้ว','not-found':'ยังไม่ได้สร้าง Firestore Database ใน Firebase','unavailable':'ติดต่อ Firestore ไม่ได้ ลองใหม่อีกครั้ง',timeout:'Firestore ไม่ตอบกลับ ตรวจอินเทอร์เน็ตและว่าสร้าง Firestore Database แล้ว',file:'ล็อกอินไม่ได้เมื่อเปิดจากไฟล์ ต้องเปิดผ่านลิงก์ GitHub Pages',offline:'โหลดระบบล็อกอินไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'})[c]||'เกิดข้อผิดพลาด {c}',{h:location.hostname,c:c||e?.message||''})}
 }
 const cleanName=n=>String(n??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,16)
@@ -1033,7 +1047,7 @@ const Net={status:'off',id:0,peers:new Map(),q:[],rooms:{},want:false,town:0,tri
   else if(k==='joined'){this.direct=false;if(!this.want){this.post(['leave']);return}clearTimeout(this.timer);this.id=v;this.tries=0;this.last='';this.set('online');this.hello(true)}
   else if(k==='failed'||k==='lost'||k==='left_room'){if(this.want&&/connecting|joining|online/.test(this.status)&&!(k==='lost'&&this.status==='connecting'))this.fail(v)}
   else if(k==='departed')this.gone(v)},
- hello(ask,to){const m={n:S.name,a:S.avatar,h:ask?1:0,r:S.home?.n||0};if(to&&this.direct)m.k=1;this.sure(m,to);this.touch()},
+ hello(ask,to){const m={n:S.name,a:S.avatar,h:ask?1:0,r:S.home?.n||0};if(S.home&&synced&&Cloud.user)m.u=Cloud.user.uid.slice(0,10);if(to&&this.direct)m.k=1;this.sure(m,to);this.touch()},
  touch(){this.nextAt=0},
  emote(i){this.seq=(this.seq+1)%1000;this.em=i;this.touch()},
  receive(pid,raw){if(!this.online||pid===this.id)return
@@ -1047,7 +1061,7 @@ const Net={status:'off',id:0,peers:new Map(),q:[],rooms:{},want:false,town:0,tri
    const jump=p.key!==k||hyp(x-p.x,z-p.z)>5;p.key=k;p.tx=clamp(x,-26,26);p.tz=clamp(z,-18,26);p.ty=y;p.ts=clamp(sp,0,8);p.sit=!!sit;p.fly=p.tz>14.6?1:0;p.y=sit?SITY:p.fly?.38:0;{const h=m[8]|0,was=p.hold;p.hold=h>0?1:0;p.water=Math.max(0,h-1);if(p.hold&&!was)p.pickAt=now}if(jump){p.x=p.tx;p.z=p.tz;p.yaw=y}
    if(p.seq>=0&&seq!==p.seq&&EMOTES[em])(p.play(EMOTES[em][0],now),showEmo(p,em));p.seq=seq|0;return}
   if(!m||typeof m!=='object')return
-  if('n' in m){p.name=cleanName(m.n)||tr('ผู้เล่น');try{p.setLook(cleanLook(m.a))}catch{}p.hm=clamp(m.r|0,0,3);const was=p.ready;p.ready=true;if(!was)drawStatus();if(m.h)setTimeout(()=>{this.hello(false,[pid]);if(!this.direct&&[...this.peers.keys()].filter(i=>i<this.id&&i!==pid).length<3)this.post(['sure_to','{"k":1}',[pid]])},Math.random()*500)}
+  if('n' in m){p.name=cleanName(m.n)||tr('ผู้เล่น');try{p.setLook(cleanLook(m.a))}catch{}p.hm=clamp(m.r|0,0,3);p.uk=typeof m.u==='string'?m.u.slice(0,10):'';const was=p.ready;p.ready=true;if(!was)drawStatus();if(m.h)setTimeout(()=>{this.hello(false,[pid]);if(!this.direct&&[...this.peers.keys()].filter(i=>i<this.id&&i!==pid).length<3)this.post(['sure_to','{"k":1}',[pid]])},Math.random()*500)}
   if(m.k){if(!this.direct){this.direct=true;if(m.k===1)this.sure({k:2},[pid])}}
   if(typeof m.c==='string'&&now-(p.chatAt||-9)>.7){p.chatAt=now;if(!S.mute&&p.key===sceneKey)speak(p,m.c)}
   if(m.hq||m.hv)onHome(pid,m)
@@ -1157,7 +1171,21 @@ const neighbours=()=>Net.online?[...Net.peers.values()].filter(p=>p.ready&&p.hm>
 function openLift(){if(busy||mode!=='play')return;const n=neighbours();sheet('ลิฟต์ เลือกชั้น',b=>{const L=el('div','stack one floors'),row=(f,t,s,fn,cls='')=>{const q=btn('',fn,cls),d=el('div');d.append(el('b','',t),el('small','',s));const k=el('span','fl');k.textContent=f;q.append(k,d);L.append(q);return q}
   if(S.home){const q=row(myFloor(),'ห้องของฉัน',tr('{r} ห้อง · เฟอร์นิเจอร์ {n} ชิ้น',{r:S.home.n,n:S.home.d.length}),()=>{closeSheet();rideTo(myFloor(),{mine:true})},'hot');q.dataset.first=1}
   else{const q=row('🔑','ซื้อห้องพัก',tr('{n} เหรียญ ได้ห้องของตัวเอง แถมโซฟากับโคมไฟ',{n:HPRICE}),buyHome,'hot');q.dataset.first=1}
-  b.append(L);b.append(el('h3','',n.length?'ไปเที่ยวห้องเพื่อน':'ยังไม่มีเพื่อนที่มีห้องในล็อบบี้นี้'));const M=el('div','stack one floors');for(const p of n.slice(0,40)){const on=Ship.rooms.get(p.pid)?.map===HMAP,q=btn('',()=>{closeSheet();visit(p.pid)}),d=el('div'),k=el('span','fl');k.textContent=floorNo(p.pid);d.append(el('b','',tr('ห้องของ {n}',{n:p.name})),el('small','',on?'เจ้าของอยู่ในห้อง':'เข้าไปดูได้'));q.append(k,d);if(on)d.lastChild.className='on';M.append(q)}b.append(M)},{wide:true})}
+  b.append(L);b.append(el('h3','','ไปเที่ยวบ้านคนอื่น'));const M=el('div','stack one floors');for(const p of n.slice(0,40)){const on=Ship.rooms.get(p.pid)?.map===HMAP,q=btn('',()=>{closeSheet();visit(p.pid)}),d=el('div'),k=el('span','fl');k.textContent=floorNo(p.pid);d.append(el('b','',tr('ห้องของ {n}',{n:p.name})),el('small','',on?'เจ้าของอยู่ในห้อง':'เข้าไปดูได้'));q.append(k,d);if(on)d.lastChild.className='on';M.append(q)}b.append(M);townList(b,M,n)},{wide:true})}
+// under the people who are here now: every room there is, page after page while scrolling
+const Rooms={L:[],next:null,at:-1e9,busy:null,done:false,
+ async more(){if(this.busy)return this.busy;return this.busy=(async()=>{try{for(let k=0,n0=this.L.length;k<4&&!this.done&&this.L.length-n0<12;k++){const r=await Cloud.listRooms(this.next);this.L.push(...r.L);this.next=r.next;this.done=!r.next}this.at=now}finally{this.busy=null}})()},
+ stale(){if(now-this.at>240&&!this.busy){this.L=[];this.next=null;this.done=false}}}
+const roomFloor=id=>{let h=7;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return 2+h%98}
+function townList(b,M,here){Rooms.stale();const foot=el('small','foot'),more=btn('ดูบ้านเพิ่ม',()=>load());let shown=0;b.append(more,foot);const tag=new Set(here.map(p=>p.uk).filter(Boolean))
+ const draw=()=>{for(;shown<Rooms.L.length;shown++){const r=Rooms.L[shown];if(tag.has(r.id.slice(0,10)))continue;const q=btn('',()=>{closeSheet();rideTo(roomFloor(r.id),{name:r.name,wait:Promise.resolve(r.home)})}),d=el('div'),k=el('span','fl');k.textContent=roomFloor(r.id);d.append(el('b','',tr('ห้องของ {n}',{n:r.name})),el('small','',tr('{r} ห้อง · เฟอร์นิเจอร์ {n} ชิ้น',{r:r.home.n,n:r.home.d.length})));q.append(k,d);M.append(q)}
+  more.hidden=Rooms.done;foot.textContent=Rooms.done&&!M.children.length?tr('ยังไม่มีใครมีบ้านเลย ซื้อก่อนเป็นคนแรกได้'):''}
+ const load=async()=>{if(!M.isConnected&&shown)return;more.hidden=true;foot.textContent=tr('กำลังโหลดบ้าน…');try{await Rooms.more();if(M.isConnected)draw()}catch(e){console.warn(e);if(M.isConnected){foot.textContent=tr('โหลดบ้านไม่ได้: {e}',{e:Cloud.explain(e)});more.hidden=false}}}
+ b.addEventListener('scroll',()=>{if(M.isConnected&&!Rooms.done&&!Rooms.busy&&!more.hidden&&b.scrollTop+b.clientHeight>b.scrollHeight-220)load()},{passive:true})
+ if(Rooms.L.length||Rooms.done)draw();else setTimeout(load,0)}
+// our own room goes on that list whenever it changes
+let pubKey='',pubBusy=false
+async function publishRoom(){if(!Cloud.user||!synced||!S.home||!S.ready||pubBusy)return;const k=JSON.stringify([Cloud.user.uid,S.name,S.home.n,S.home.d]);if(pubKey===k)return;pubBusy=true;try{await Cloud.saveRoom(S);pubKey=k}catch(e){console.warn('room not shared',e)}pubBusy=false}
 function buyHome(){if(S.coins<HPRICE){sfx('no');toast(tr('เหรียญไม่พอ ขาดอีก {n} ไปล้างยานเพื่อรับเหรียญได้',{n:HPRICE-S.coins}),3500);return}S.coins-=HPRICE;S.home={n:1,d:[],b:['sofa','lamp']};save('player');drawCoins();sfx('buy');Net.hello(false);closeSheet();toast('ได้ห้องพักแล้ว! มีกล่องรออยู่หน้าลิฟต์',3500);rideTo(myFloor(),{mine:true})}
 let askHome=null
 async function visit(pid){const p=Net.peers.get(pid);if(!p)return;if(Ship.rooms.get(pid)?.map===HMAP)return rideTo(floorNo(pid),{name:p.name,room:pid});
@@ -1291,7 +1319,7 @@ const Bots={list:[],looks:[],plan:null,
 // ───────── Game ─────────
 // the loading screen carries the pictures; the title page borrows them
 const BOOT=['bootCast','bootWord'].map(i=>$(i).src)
-const VER=29,VERN='29 '+'Beta',SITY=-.10
+const VER=30,VERN='30 '+'Beta',SITY=-.10
 const store={get(k){try{return JSON.parse(localStorage[k]||'null')}catch{return null}},set(k,v){try{localStorage[k]=JSON.stringify(v);return true}catch{return false}}}
 // ── Coins and clothes ──
 const PRICE={1:80,2:90,3:60,4:80,5:70,6:60,7:40,8:100}
@@ -1329,7 +1357,7 @@ if(S.own[7]?.includes(1)){S.own[7]=S.own[7].filter(i=>i!==1);S.coins+=55}
 if(!S.ready){if(S.kit!==19)newStart()}else{if(S.kit!==19)keepOld();gainLook(S.avatar)}
 let dirtyP=0,saveTimer
 function save(what){if(what)S.at=Date.now();store.set('pemtown',S);if(what==='player'){dirtyP=1;clearTimeout(saveTimer);saveTimer=setTimeout(flush,1600)}}
-async function flush(){if(!Cloud.user||!synced||!dirtyP)return;dirtyP=0;try{await Cloud.savePlayer(S)}catch(e){dirtyP=1;console.warn(e);toast(Cloud.explain(e),5000)}}
+async function flush(){if(!Cloud.user||!synced||!dirtyP)return;dirtyP=0;try{await Cloud.savePlayer(S);publishRoom()}catch(e){dirtyP=1;console.warn(e);toast(Cloud.explain(e),5000)}}
 
 // ── DOM helpers ──
 const el=(t,cls='',txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=typeof txt==='string'?tr(txt):txt;return e}
@@ -1460,7 +1488,7 @@ async function login(){if(loggingIn)return;const t=browserTip();if(t.inApp){open
 Cloud.onUser=u=>{if(!u){synced=false;return}syncDone=(async()=>{try{const player=await Cloud.loadMe()
   if(S.uid&&S.uid!==u.uid){S.friends=[];newStart();S.inv={};S.done={};S.ship={};S.home=null;delete S.room;delete S.code;if(!player){S.ready=false;S.name='';S.tour=0;me.setLook(S.avatar)}}
   if(player){let av;try{av=cleanLook(JSON.parse(player.avatar))}catch{}const local=S.uid===u.uid&&(S.at||0)>(player.updated||0);if(local)dirtyP=1;else if(av){S.avatar=av;S.name=cleanName(player.name)||S.name;S.ready=true;const X=readExtra(player.friends);S.friends=X.friends;S.own=X.own;S.inv=X.inv;S.done=X.done;S.ship=X.ship;S.home=X.home;if(X.coins!=null)S.coins=X.coins;if(X.kit!==19)keepOld();gainLook(S.avatar);drawCoins();me.setLook(S.avatar);if(mode!=='title')Net.hello(false)}}
-  S.uid=u.uid;synced=true;save();if(S.ready){if(!player)dirtyP=1;flush()}
+  S.uid=u.uid;synced=true;save();publishRoom();if(Net.online)Net.hello(false);if(S.ready){if(!player)dirtyP=1;flush()}
   if(mode==='title')S.ready?start():openWardrobe(true);toast(player?tr('ยินดีต้อนรับกลับ {n}',{n:S.name}):'เข้าสู่ระบบแล้ว ตัวละครจะบันทึกกับบัญชีนี้')}
  catch(e){toast(tr('ล็อกอินได้แล้ว แต่ยังโหลดข้อมูลไม่ได้: {e}',{e:Cloud.explain(e)}),8000);if(mode==='title')S.ready?start():openWardrobe(true)}})()}
 
