@@ -472,7 +472,8 @@ const DICT={
 "ชวนเพื่อนมาช่วยกันได้ ลำละไม่เกิน 6 คน":["Bring friends: up to 6 cleaners on each ship","叫上朋友一起来，每艘飞船最多 6 人"],
 "ไปเริ่มที่ยาน 1":["Let's start at Ship 1","去 1 号飞船开始"],
 "เริ่มที่ยาน 1 ตรงนี้":["Start here: Ship 1","从这里开始：1 号飞船"],
-"เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย (🧹 มุมซ้ายบนคือจำนวนลูกเรือ) และหลีกทางเมื่อมีเพื่อนเข้ามา":["Playing alone? Sometimes the game's own crew drops by to help (🧹 at the top left counts them), and makes room when friends arrive","一个人玩也不用担心，有时游戏自带的船员会来帮忙（左上角 🧹 是船员人数），朋友来了会让位"]
+"ออนไลน์":["Online","在线"],
+"เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย และหลีกทางเมื่อมีเพื่อนเข้ามา":["Playing alone? Sometimes the game's own crew drops by to help, and makes room when friends arrive","一个人玩也不用担心，有时游戏自带的船员会来帮忙，朋友来了会让位"]
 }
 
 // ───────── Packed data: every large block in the page is LZMA; lz.wasm (lz/lz.c) opens it, in a worker when the browser allows one ─────────
@@ -1078,7 +1079,7 @@ const TownLink=window.TownLink={pending:false,up(){},drain(){const s=JSON.string
 function speak(a,t){t=String(t).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,60);if(!t)return;a.say=t;a.sayUntil=now+3+t.length*.07;a.talking=now+Math.min(2.5,.6+t.length*.05)}
 const STATUS={off:'เล่นคนเดียว',file:'ออนไลน์ได้เมื่อเปิดผ่านลิงก์',loading:'กำลังโหลดระบบออนไลน์…',connecting:'กำลังเชื่อมต่อ…',joining:'กำลังเข้าล็อบบี้…',retry:'หลุด กำลังต่อใหม่…',failed:'ออนไลน์ไม่ได้ แตะเพื่อลองใหม่',away:'พักการเชื่อมต่อ'}
 const zoneName=()=>ZONES[zone()][2]+' '+tr(ZONES[zone()][1])
-function drawStatus(){const b=$('netBtn');if(!b)return;const c=Bots.list.length;b.textContent=(Net.online?zoneName()+' · '+tr('{n} คน',{n:1+[...Net.peers.values()].filter(p=>p.ready).length}):tr(STATUS[Net.status]))+(c?' 🧹'+c:'');b.dataset.on=Net.online?1:0}
+function drawStatus(){const b=$('netBtn');if(!b)return;const n=1+[...Net.peers.values()].filter(p=>p.ready).length;b.textContent=(Net.online?zoneName()+' · '+(n>1?tr('{n} คน',{n}):tr('ออนไลน์')):tr(STATUS[Net.status]));b.dataset.on=Net.online?1:0}
 
 // ───────── Going aboard: rooms on each ship, the live view of who is in there, and the page inside the page that runs the cleaning game ─────────
 const CREW=6,mmss=b=>Math.floor(b/60)+':'+String(Math.floor(b%60)).padStart(2,'0')
@@ -1232,7 +1233,8 @@ const Bots={list:[],looks:[],plan:null,
  get real(){for(const p of Net.peers.values())if(p.ready&&p.key==='lobby')return true;return false},
  // they come only once this device is really connected, one after the other, the way people drop in, and stay for a good while: [who, from, until]
  make(d){let t=now+d;return this.pick(this.chance()).map(i=>{const q=[i,t,t+300+Math.random()*600];t+=9+Math.random()*26;return q})},
- want(){if(!Net.online||this.real){if(!Net.online)this.plan=null;return []}this.plan??=this.make(5+Math.random()*16);if(this.plan.length&&this.plan.every(q=>now>q[2])){this.plan=this.make(40+Math.random()*90)}return this.plan.filter(q=>now>=q[1]&&now<q[2]).map(q=>q[0])},
+ want(){if(!Net.online||this.real){if(!Net.online)this.plan=null;return []}if(!this.plan){this.early=now+4;this.plan=this.make(0).map(q=>[q[0],now+1.3,q[2]])} // already there when the lobby opens; the short wait is for real people to answer first
+  if(this.plan.length&&this.plan.every(q=>now>q[2])){this.plan=this.make(40+Math.random()*90)}return this.plan.filter(q=>now>=q[1]&&now<q[2]).map(q=>q[0])},
  // the same ones go aboard with the player (seconds until each arrives) and come back out with them
  aboard(){const P=this.plan?.filter(q=>now<q[2]);if(!P?.length)this.plan=this.make(7+Math.random()*15);return this.plan.filter(q=>now<q[2]).map(([i,t],n)=>[i,t<=now?2.5+n*2+Math.random()*3:t-now])},
  back(L){this.list.length=0;if(!this.plan)return;this.plan=this.plan.map(q=>L.includes(q[0])?[q[0],now+.8+Math.random()*2.5,Math.max(q[2],now+60)]:[q[0],Math.max(q[1],now+6),q[2]]);this.door=now+9},
@@ -1240,7 +1242,7 @@ const Bots={list:[],looks:[],plan:null,
  // the same helper looks the same on every device
  look(i){return this.looks[i]??=(()=>{let s=i*7919+13;const mr=Math.random;Math.random=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};try{const sex=i%2,q=randomLook(sex),at=(c,k)=>Math.max(0,lists[c].indexOf(k));const hair=available(1,sex).filter(k=>lists[1][k]&&lists[1][k]!=='Hair_7');q.look[1]=pickOne(hair);q.look[2]=at(2,CLEAR);q.look[3]=0;[[4,'Top_75'],[5,'Bottom_68'],[6,'Shoes_19'],[7,'Glove_3'],[8,'Bag_18']].forEach(([c,k])=>q.look[c]=at(c,k));q.tints.fill(0);const t=(i*3+1)%COLORS.length;for(const c of [4,5,8])q.tints[c]=t;q.tints[1]=(i*7+2)%COLORS.length;q.skin=i%3;return cleanLook(q)}finally{Math.random=mr}})()},
  is:id=>id>=BOTID&&id<BOTID+20,
- fit(){const W=this.want();for(const i of W)if(!this.list.some(a=>a.i===i)){const a=new Actor(this.look(i));Object.defineProperty(a,'name',{get:()=>Bots.name(i),configurable:true});Object.assign(a,{i,bot:1,pid:BOTID+i,key:'lobby',ready:true,T:0,wait:.6+Math.random()*1.5,did:1,aim:0,hi:1,water:0,hold:0,sw:0,run:3.1+Math.random()*1.3,near:Math.random()<.6});const S_=now<(this.door||0)?[me.x,me.z]:SPAWN;a.x=S_[0]+(Math.random()-.5)*.6+(hyp(me.x-S_[0],me.z-S_[1])<1.6?1.5*(Math.random()<.5?1:-1):0);a.z=S_[1]+(Math.random()-.5)*.6;collide(a);a.yaw=0;this.list.push(a);drawStatus()}
+ fit(){const W=this.want();for(const i of W)if(!this.list.some(a=>a.i===i)){const a=new Actor(this.look(i));Object.defineProperty(a,'name',{get:()=>Bots.name(i),configurable:true});Object.assign(a,{i,bot:1,pid:BOTID+i,key:'lobby',ready:true,T:0,wait:.6+Math.random()*1.5,did:1,aim:0,hi:1,water:0,hold:0,sw:0,run:3.1+Math.random()*1.3,near:Math.random()<.6});const S_=now<(this.door||0)?[me.x,me.z]:SPAWN;a.x=S_[0]+(Math.random()-.5)*.6+(hyp(me.x-S_[0],me.z-S_[1])<1.6?1.5*(Math.random()<.5?1:-1):0);a.z=S_[1]+(Math.random()-.5)*.6;if(now<this.early)[a.x,a.z]=this.spot(a,a.near);collide(a);a.yaw=now<this.early?Math.random()*6:0;this.list.push(a);drawStatus()}
   for(let k=this.list.length-1;k>=0;k--){const a=this.list[k];if(W.includes(a.i)){a.go=a.bye=undefined;continue}
    // no sudden vanishing: stay for a little, wave, walk off
    a.go??=now+(Net.online?22+Math.random()*25+k*7:3);if(now<a.go)continue;if(!a.bye){a.bye=now;a.near=false;a.to=null;a.did=1;a.wait=2;a.hold=0;a.aim=Math.atan2(me.x-a.x,me.z-a.z);a.play(EMOTES[0][0],now);showEmo(a,0)}else if(now>a.bye+2&&!a.to&&!a.off){a.off=1;a.T=-4;a.to=[me.x>0?-15:15,me.z>0?-5:4]}else if(now>a.bye+13||a.off&&hyp(a.x-me.x,a.z-me.z)>9.5){this.list.splice(k,1);drawStatus()}}},
@@ -1266,7 +1268,7 @@ const Bots={list:[],looks:[],plan:null,
 // ───────── Game ─────────
 // the loading screen carries the pictures; the title page borrows them
 const BOOT=['bootCast','bootWord'].map(i=>$(i).src)
-const VER=24,VERN='24 '+'Beta',SITY=-.10
+const VER=25,VERN='25 '+'Beta',SITY=-.10
 const store={get(k){try{return JSON.parse(localStorage[k]||'null')}catch{return null}},set(k,v){try{localStorage[k]=JSON.stringify(v);return true}catch{return false}}}
 // ── Coins and clothes ──
 const PRICE={1:80,2:90,3:60,4:80,5:70,6:60,7:40,8:100}
@@ -1408,7 +1410,7 @@ function openEmotes(){if(mode!=='play'||busy)return;sheet('อิโมจิ',b
 const showEmo=(a,i)=>{a.emo=EMOTES[i]?.[1];a.emoAt=now}
 function openMenu(){if(busy||mode!=='play')return;sheet('เมนู',b=>{const g=el('div','stack one');[['📖','วิธีเล่น',()=>openHow()],['🔗','ชวนเพื่อน',invite],['🎮','วิธีบังคับ',()=>openHelp(openMenu)],['⚙️','ตั้งค่า',()=>openSettings(openMenu)],['⛶',document.fullscreenElement?'ออกจากเต็มจอ':'เต็มจอ',()=>{closeSheet();full()}]].forEach(([i,t,f],n)=>{const q=btn('',f,n?'':'hot');q.append(el('i','',i),el('span','',t));g.append(q)});b.append(g,el('small','foot',tr('เวอร์ชัน {v}',{v:VERN})))})}
 // how to play, shown by itself before the very first ship
-function openHow(go){sheet('วิธีเล่น',b=>{b.append(howCards(HOW_IMG,tr),el('small','foot','เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย (🧹 มุมซ้ายบนคือจำนวนลูกเรือ) และหลีกทางเมื่อมีเพื่อนเข้ามา'));const q=btn(go?'เริ่มล้างยาน':'เข้าใจแล้ว',()=>{closeSheet();go?.()},'big stick');q.dataset.first=1;b.append(q)},{wide:true})}
+function openHow(go){sheet('วิธีเล่น',b=>{b.append(howCards(HOW_IMG,tr),el('small','foot','เล่นคนเดียวไม่ต้องห่วง บางครั้งลูกเรือของเกมจะมาช่วย และหลีกทางเมื่อมีเพื่อนเข้ามา'));const q=btn(go?'เริ่มล้างยาน':'เข้าใจแล้ว',()=>{closeSheet();go?.()},'big stick');q.dataset.first=1;b.append(q)},{wide:true})}
 async function invite(){const u=location.href.split(/[?#]/)[0]+'?zone='+zone()+(Net.online&&Net.town>1?'&lobby='+Net.town:'');closeSheet();if(location.protocol==='file:')return toast('ชวนเพื่อนได้เมื่อเปิดผ่านลิงก์เว็บไซต์',4000);try{if(navigator.share&&navigator.maxTouchPoints){await navigator.share({title:tr('นักล้างยานอวกาศ'),text:tr('มาล้างยานด้วยกัน'),url:u});return}}catch(e){if(e?.name==='AbortError')return}copyLink(u,'คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย เพื่อนจะเข้าล็อบบี้เดียวกับคุณ')}
 function accountCard(){const c=el('div','account');const f=()=>{c.replaceChildren();const t=el('div');if(Cloud.user){t.append(el('b','',S.name||tr('ผู้เล่น')),el('small','',tr('บันทึกกับ {e}',{e:Cloud.user.email||'Google'})));c.append(t,btn('ออกจากระบบ',async()=>{await flush();synced=false;await Cloud.logout();save();toast('ออกจากระบบแล้ว ข้อมูลยังอยู่ในเครื่องนี้');f()}))}
   else{t.append(el('b','',(S.name||'Guest')),el('small','','ตอนนี้บันทึกเฉพาะเครื่องนี้'));c.append(t,btn('เข้าสู่ระบบด้วย Google',()=>login().then(f),'google'))}};f();return c}
